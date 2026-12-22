@@ -127,6 +127,27 @@ def run(client: httpx.Client, pause: float) -> None:
         mark = "OK  " if secret not in text else "LEAK"
         say(f"   [{mark}] {label}")
 
+    say()
+    say("5. A member tries to report in another member's name")
+    spoof = {
+        "facility_id": "power_substation_01",  # pretends to be the substation
+        "grid_cell": "G5_12",
+        "timestamp": datetime.now(UTC).isoformat().replace("+00:00", "Z"),
+        "observation_type": "drone",
+        "confidence": "high",
+        "source": "sensor",
+    }
+    headers = token(client, "op_water_treatment_01", "facility_operator", "water_treatment_01")
+    resp = client.post("/api/v1/reports", json=spoof, headers=headers)
+    say(f"   -> {resp.status_code} {resp.json()['detail']}")
+
+    say()
+    say("6. The auditor checks the integrity log")
+    headers = token(client, "auditor_01", "auditor_admin")
+    resp = client.get("/api/v1/integrity/flags", headers=headers)
+    for event in resp.json()["flagged_events"]:
+        say(f"   [{event['status']}] {', '.join(event['reasons'])}  (sent by {event['actor']})")
+
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
