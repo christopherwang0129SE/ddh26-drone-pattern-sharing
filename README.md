@@ -13,6 +13,8 @@ organisation can see alone, without revealing who they are or exactly where thei
 
 - **Pitch deck (PDF):** [`media/pitch-deck.pdf`](media/pitch-deck.pdf): the challenge, our approach,
   how a pattern is identified, governance, security, results and the path to a pilot.
+- **Video (MP4, 59 MB):** [`media/pitch-video.mp4`](media/pitch-video.mp4): the pitch, with the
+  prototype running.
 - This submission addresses **Challenge 1.2** only.
 
 ## Quick start
