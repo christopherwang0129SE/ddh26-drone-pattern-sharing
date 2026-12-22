@@ -16,7 +16,9 @@ venv/
 env/
 # Local SQLite / demo databases if added later
 *.db
-*.sqlite3# Python
+*.sqlite3
+
+# Python
 *.egg-info/
 build/
 dist/

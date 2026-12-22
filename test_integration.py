@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datetime import UTC, datetime, timedelta
+
 from fastapi.testclient import TestClient
 
 from auth_rbac import create_demo_token
@@ -16,12 +18,19 @@ from main import (
 
 client = TestClient(app)
 
+
+def _iso(moment: datetime) -> str:
+    return moment.isoformat().replace("+00:00", "Z")
+
+
 # The demo scenario: one drone passes four members' sites in four cells over two days.
+# Dates are relative to today, because the hub quarantines reports older than 30 days.
+DAY0 = (datetime.now(UTC) - timedelta(days=3)).replace(hour=18, minute=20, second=0, microsecond=0)
 CAMPAIGN = [
-    ("power_substation_01", "G5_12", "2026-12-14T18:20:00Z"),
-    ("water_treatment_01", "G6_12", "2026-12-14T21:40:00Z"),
-    ("municipality_01", "G6_13", "2026-12-15T18:10:00Z"),
-    ("telecom_mast_01", "G7_13", "2026-12-16T18:30:00Z"),
+    ("power_substation_01", "G5_12", _iso(DAY0)),
+    ("water_treatment_01", "G6_12", _iso(DAY0 + timedelta(hours=3, minutes=20))),
+    ("municipality_01", "G6_13", _iso(DAY0 + timedelta(days=1, minutes=-10))),
+    ("telecom_mast_01", "G7_13", _iso(DAY0 + timedelta(days=2, minutes=10))),
 ]
 
 
@@ -96,6 +105,8 @@ def test_reports_without_drone_id_are_counted_not_matched() -> None:
 def test_one_site_alone_is_not_a_pattern() -> None:
     site, cell, ts = CAMPAIGN[0]
     _report(site, cell, ts, signature="RF-ID-7731-QUAD")
-    _report(site, "G9_09", "2026-12-15T10:00:00Z", signature="RF-ID-7731-QUAD")
+    _report(
+        site, "G9_09", _iso(DAY0 + timedelta(hours=15, minutes=40)), signature="RF-ID-7731-QUAD"
+    )
 
     assert _regional()["cross_site_patterns"]["patterns"] == []

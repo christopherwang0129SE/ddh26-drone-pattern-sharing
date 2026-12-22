@@ -172,7 +172,9 @@ def test_four_demo_sites_coarsened_and_regional_query_audited() -> None:
         ("municipality_01", "manual", "medium"),
         ("telecom_mast_01", "sensor", "low"),
     ]
-    ts = "2026-12-15T18:20:00Z"  # Tuesday evening
+    # An evening two days ago: relative, because reports older than 30 days are quarantined.
+    evening = (datetime.now(timezone.utc) - timedelta(days=2)).replace(hour=18, minute=20)
+    ts = evening.replace(second=0, microsecond=0).isoformat()
 
     for site_id, source, alt in sites:
         token = create_demo_token(f"op_{site_id}", "facility_operator", facility_id=site_id)
