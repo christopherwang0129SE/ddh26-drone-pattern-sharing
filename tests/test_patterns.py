@@ -96,3 +96,24 @@ def test_window_that_does_not_qualify_moves_on_by_one():
     sightings = [obs("m1", "c1", 0), obs("m1", "c1", 80), obs("m2", "c2", 100)]
     p = detect_patterns(sightings).patterns[0]
     assert p.first_seen == BASE + timedelta(hours=80)
+
+
+def test_explanation_says_how_it_was_found():
+    sightings = [
+        obs("m1", "c1", 0, sig="a3f9c2e8"),
+        obs("m2", "c2", 20, sig="a3f9c2e8"),
+        obs("m3", "c3", 41, sig="a3f9c2e8"),
+    ]
+    p = detect_patterns(sightings).patterns[0]
+    assert p.explanation == (
+        "Drone a3f9c2 seen by 3 members in 3 cells over 41 h "
+        "(rule: ≥2 members, ≥2 cells within 72 h)."
+    )
+
+
+def test_thresholds_are_settings():
+    sightings = [obs("m1", "c1", 0), obs("m2", "c2", 20)]
+    assert detect_patterns(sightings, min_members=3).patterns == []
+    assert detect_patterns(sightings, window=timedelta(hours=12)).patterns == []
+    p = detect_patterns(sightings, window=timedelta(hours=24)).patterns[0]
+    assert p.explanation.endswith("(rule: ≥2 members, ≥2 cells within 24 h).")

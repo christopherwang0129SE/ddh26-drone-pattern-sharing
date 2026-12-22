@@ -69,6 +69,13 @@ def detect_patterns(
             cells = {o.cell for o in group}
 
             if len(members) >= min_members and len(cells) >= min_cells:
+                span_h = (group[-1].time_bucket - group[0].time_bucket) // timedelta(hours=1)
+                window_h = window // timedelta(hours=1)
+                explanation = (
+                    f"Drone {signature[:6]} seen by {len(members)} members in {len(cells)} cells "
+                    f"over {span_h} h (rule: ≥{min_members} members, ≥{min_cells} cells "
+                    f"within {window_h} h)."
+                )
                 patterns.append(
                     Pattern(
                         signature_hash=signature,
@@ -77,7 +84,7 @@ def detect_patterns(
                         first_seen=group[0].time_bucket,
                         last_seen=group[-1].time_bucket,
                         observation_ids=[o.observation_id for o in group],
-                        explanation="",
+                        explanation=explanation,
                     )
                 )
                 i = end
