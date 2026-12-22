@@ -3,6 +3,7 @@
 Works on SharedObservation only, so it never sees anything a member didn't share.
 """
 
+from collections import defaultdict
 from collections.abc import Iterable
 from datetime import datetime, timedelta
 from uuid import UUID
@@ -43,7 +44,52 @@ def detect_patterns(
     min_cells: int = 2,
 ) -> PatternReport:
     """Find drones seen by at least `min_members` members in `min_cells` cells within `window`."""
-    skipped = sum(
-        1 for o in observations if o.signature_hash is None
-    )  # your count of observations whose signature_hash is None
-    return PatternReport(patterns=[], skipped_unsigned=skipped)
+    skipped = 0
+    by_drone: dict[str, list[SharedObservation]] = defaultdict(list)
+    for o in observations:
+        if o.signature_hash is None:
+            skipped += 1
+        else:
+            by_drone[o.signature_hash].append(o)
+
+    patterns: list[Pattern] = []
+    for signature, sightings in by_drone.items():
+        sightings.sort(key=lambda o: o.time_bucket)
+
+        # 2. Scan this drone's sightings with a window.
+        i = 0
+        while i < len(sightings):
+            start = sightings[i].time_bucket
+            end = i
+            while end < len(sightings) and sightings[end].time_bucket - start <= window:
+                end += 1
+            group = sightings[i:end]
+
+            members = {o.member for o in group}
+            cells = {o.cell for o in group}
+
+            if len(members) >= min_members and len(cells) >= min_cells:
+                span_h = (group[-1].time_bucket - group[0].time_bucket) // timedelta(hours=1)
+                window_h = window // timedelta(hours=1)
+                explanation = (
+                    f"Drone {signature[:6]} seen by {len(members)} members in {len(cells)} cells "
+                    f"over {span_h} h (rule: ≥{min_members} members, ≥{min_cells} cells "
+                    f"within {window_h} h)."
+                )
+                patterns.append(
+                    Pattern(
+                        signature_hash=signature,
+                        members=sorted(members),
+                        cells=sorted(cells),
+                        first_seen=group[0].time_bucket,
+                        last_seen=group[-1].time_bucket,
+                        observation_ids=[o.observation_id for o in group],
+                        explanation=explanation,
+                    )
+                )
+                i = end
+            else:
+                i += 1
+
+    patterns.sort(key=lambda p: p.first_seen)
+    return PatternReport(patterns=patterns, skipped_unsigned=skipped)
