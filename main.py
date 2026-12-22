@@ -31,6 +31,7 @@ from privacy_coarsening import (
     pseudonymize_facility_id,
 )
 from validation_trust import validate_report
+from pattern_bridge import cross_site_patterns, hash_drone_signature, hour_bucket
 
 app = FastAPI(
     title="Secure Civilian Drone Sharing PoC",
@@ -58,6 +59,7 @@ class ReportIn(BaseModel):
     source: str | None = Field(default=None)
     altitude_band: str = Field(default="unknown")
     notes: str | None = Field(default=None)
+    drone_signature: str | None = Field(default=None)  # raw sensor signature; only its keyed hash is stored
 
 
 class DetailRequestIn(BaseModel):
@@ -186,6 +188,9 @@ def ingest_report(
         }
 
     record = {
+        "observation_id": str(uuid4()),
+        "signature_hash": hash_drone_signature(raw_dict.get("drone_signature"), hmac_secret),
+        "time_bucket": hour_bucket(validation.parsed_timestamp) if validation.parsed_timestamp else None,
         "facility_id": facility_raw,  # Internal only; stripped before regional/cross-org sharing.
         "pseudonym_id": pseudonym_id,
         "grid_cell": grid_cell,
@@ -226,7 +231,8 @@ def get_facility_reports(
     else:
         items = list(SHARED_OBSERVATIONS)
 
-    sanitized = [{k: v for k, v in item.items() if k != "facility_id"} for item in items]
+    hidden = {"facility_id", "time_bucket"}
+    sanitized = [{k: v for k, v in item.items() if k not in hidden} for item in items]
     return {"count": len(sanitized), "reports": sanitized}
 
 
@@ -286,6 +292,7 @@ def get_regional_picture(
         "missing_data_warning": len(unique_facilities) < expected_demo_facilities,
         "regional_confidence": confidence_level,
         "pattern_counts": pattern_counts,
+        "cross_site_patterns": cross_site_patterns(accepted),
         "observations": coarsened_items,
     }
 
