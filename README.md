@@ -9,6 +9,12 @@ organisation can see alone, without revealing who they are or exactly where thei
 > One sighting looks like a hobby flyer. The same drone at four sites in 48 hours looks like
 > someone mapping critical infrastructure. This prototype finds that pattern and explains why.
 
+## Presentation
+
+- **Pitch deck (PDF):** [`media/pitch-deck.pdf`](media/pitch-deck.pdf): the challenge, our approach,
+  how a pattern is identified, governance, security, results and the path to a pilot.
+- This submission addresses **Challenge 1.2** only.
+
 ## Quick start
 
 You need Python 3.12 and [uv](https://docs.astral.sh/uv/) (`brew install uv` or
